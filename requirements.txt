@@ -1,0 +1,9 @@
+numpy
+scipy
+opencv-python-headless
+OpenImageIO
+pyoidn
+flip-evaluator
+Pillow
+fonttools
+brotli

@@ -1,0 +1,7 @@
+f6_A | view=A scale=0.70 aa=4 aovs=1 clamp=60 backdrop.image=data/backdrop_A.exr
+f6_B | view=B scale=0.60 aa=4 aovs=1 clamp=60 backdrop.image=data/backdrop_B.exr
+f6_gable | view=gable scale=1 aa=4 aovs=1 clamp=60 backdrop.image=data/backdrop_wide.exr
+f6_above | view=above scale=1.1 aa=4 aovs=1 clamp=60 backdrop.image=data/backdrop_wide.exr
+f6_bay | view=bay scale=1 aa=4 aovs=1 clamp=60 backdrop.image=data/backdrop_wide.exr
+f6_pavement | view=pavement scale=1 aa=4 aovs=1 clamp=60 backdrop.image=data/backdrop_wide.exr
+f6_farend | view=farend scale=1 aa=4 aovs=1 clamp=60 backdrop.image=data/backdrop_wide.exr

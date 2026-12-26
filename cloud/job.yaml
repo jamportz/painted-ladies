@@ -1,0 +1,54 @@
+specificationVersion: jobtemplate-2023-09
+name: "{{Param.Name}}"
+description: Compiles ladies against Arnold on the farm's machine and renders lines of cloud/shots.txt.
+parameterDefinitions:
+- name: Name
+  type: STRING
+  description: Where the pictures go in the bucket, under out/.
+- name: Bucket
+  type: STRING
+- name: Code
+  type: STRING
+  description: The packed source in the bucket.
+- name: Shots
+  type: STRING
+  description: Which lines of cloud/shots.txt, such as 1 or 1-3.
+  default: "1"
+- name: CondaPackages
+  type: STRING
+  default: maya-mtoa=2027 gxx=13
+- name: CondaChannels
+  type: STRING
+  default: deadline-cloud conda-forge
+steps:
+- name: Render
+  parameterSpace:
+    taskParameterDefinitions:
+    - name: Shot
+      type: INT
+      range: "{{Param.Shots}}"
+  hostRequirements:
+    amounts:
+    - name: amount.worker.vcpu
+      min: 32
+    attributes:
+    - name: attr.worker.os.family
+      anyOf: [linux]
+  script:
+    actions:
+      onRun:
+        command: bash
+        args: ["{{Task.File.Run}}"]
+        timeout: 4500
+        cancelation:
+          mode: NOTIFY_THEN_TERMINATE
+          notifyPeriodInSeconds: 30
+    embeddedFiles:
+    - name: Run
+      type: TEXT
+      data: |
+        set -euo pipefail
+        rm -rf ladies && mkdir ladies
+        aws s3 cp --only-show-errors 's3://{{Param.Bucket}}/{{Param.Code}}' code.tgz
+        tar -xzf code.tgz -C ladies
+        exec bash ladies/cloud/go.sh '{{Param.Bucket}}' '{{Param.Name}}' '{{Task.Param.Shot}}'
