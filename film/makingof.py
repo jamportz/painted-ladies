@@ -4,7 +4,7 @@ import cv2,numpy as np,sys,subprocess,glob,os
 from PIL import Image,ImageDraw,ImageFont
 from fontTools.ttLib import TTFont
 from dev import *
-W,H=1920,1080; REN=os.environ.get("REN","h5_A"); G=(255,190,92); IV=(246,240,228)
+W,H=1920,1080; REN=os.environ.get("REN","f7_A"); G=(255,190,92); IV=(246,240,228)
 def font(p,s):
     o="/tmp/"+p+".ttf"
     if not os.path.exists(o): f=TTFont(glob.glob("/tmp/fnt/**/"+p+".woff2",recursive=True)[0]);f.flavor=None;f.save(o)

@@ -9,7 +9,7 @@ def font(pat,size):
     o="/tmp/"+pat+".ttf"
     if not os.path.exists(o): f=TTFont(glob.glob("/tmp/fnt/**/"+pat+".woff2",recursive=True)[0]); f.flavor=None; f.save(o)
     return ImageFont.truetype(o,size)
-A=cv2.imread("/tmp/h5_A.png"); h,w=A.shape[:2]; big=2048; k=big/w
+A=cv2.imread("/tmp/f7_A.png"); h,w=A.shape[:2]; big=2048; k=big/w
 S=[cv2.resize(x[150:150+round(w*9/16)],(big,1152),interpolation=cv2.INTER_AREA) for x in(photo("A",h,w,0,0,5700,4030),cv2.imread("/tmp/mesh.png"),A)]
 it,ti,ca=font("old-standard-tt-latin-400-italic",50),font("old-standard-tt-latin-400-normal",112),font("libre-franklin-latin-400-normal",27)
 def text(draws):

@@ -2,9 +2,9 @@
 import cv2,numpy as np,time,sys
 import scipy.sparse as sp, scipy.sparse.linalg as sl
 from dev import *
-A=cv2.imread("/tmp/f6_A.png"); h,w=A.shape[:2]; P=photo("A",h,w,0,0,5700,4030)
+A=cv2.imread("/tmp/f7_A.png"); h,w=A.shape[:2]; P=photo("A",h,w,0,0,5700,4030)
 lg=lambda x:np.sqrt(cv2.GaussianBlur(cv2.cvtColor(x,6),(0,0),.8).astype(np.float32)+6)*.6
-a,p=lg(A),lg(P); i=ids(U+"f6_A_id.exr"); N={int(l.split()[0]):l.split()[1] for l in open(U+"f6_A_parts.txt")}
+a,p=lg(A),lg(P); i=ids(U+"f7_A_id.exr"); N={int(l.split()[0]):l.split()[1] for l in open(U+"f7_A_parts.txt")}
 soft=np.isin(i,[k for k,v in N.items() if any(q in v for q in("leaf","bush","box","plum","bark","grass","curtain","glass","frost","park","road","line","mark"))])|(i==0)
 import os
 q0=np.fromfile("/tmp/zA6.f32",np.int32);Z=q0[:h*w].copy().view(np.float32).reshape(h,w);PID=q0[h*w:].reshape(h,w)

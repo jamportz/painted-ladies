@@ -1,6 +1,6 @@
 import cv2,numpy as np
 from dev import *
-t="h5_A"; b=layers(U+t+"_aux.exr"); print({k:v.shape for k,v in b.items()})
+t="f7_A"; b=layers(U+t+"_aux.exr"); print({k:v.shape for k,v in b.items()})
 i=ids(U+t+"_id.exr"); N={int(l.split()[0]):l.split()[1] for l in open(U+t+"_parts.txt")}
 L=layers(U+t+".exr")[""][...,:3]
 key=[k for k in b if "N" in k or "ormal" in k][0]; alb=[k for k in b if "alb" in k.lower()]; n=b[key][...,:3].astype(np.float32); h,w=n.shape[:2]

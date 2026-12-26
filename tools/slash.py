@@ -11,4 +11,4 @@ def go(t,cam,crop,pre,cut):
     save("diagonal slash - photo left Arnold right",(w*.62,0),(w*.38,h),1)
     save("horizontal slash - photo top Arnold below",(0,h*.62),(w,h*.42),1)
     return
-go("h5_A","A",(0,0,5700,4030),"",0)
+go("f7_A","A",(0,0,5700,4030),"",0)
