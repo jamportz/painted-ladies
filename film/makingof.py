@@ -70,19 +70,26 @@ def s_pass():
         if t>2.9: x=-120+(W+240)*sm(lin(t,2.9,5.0));f=wipe(A,f,x);f=edge(f,x) if x<W+110 else A
         return put(f,C,sm(lin(t,.2,.6)))
     return 190,F
-def s_end():
-    D=arn();T=layer([(96,84,"Painted Ladies",rg(112),IV),(100,236,"Built by Claude in C++. Rendered in Arnold.",fr(34),(240,244,246)),(100,286,"Photograph: Carol M. Highsmith, Library of Congress",fr(26),(226,234,238))]);tl=pill([(96,990,"Photograph",fr(30),IV)]);tr=pill([(W-220,990,"Arnold",fr(30),IV)])
+def s_direct():
+    D=arn();A=cv2.imread(f"/tmp/{REN}.png");h,w=A.shape[:2];P=photo("A",h,w,0,0,5700,4030);cw=1500;ch=round(cw*9/16)
+    crop=lambda i,x,y:cv2.resize(i[y:y+ch,x:x+cw],(2048,1152),interpolation=cv2.INTER_CUBIC)
+    V=[(D["P"],D["A"])]+[(crop(P,x,y),crop(A,x,y)) for x,y in((2480,240),(1000,760))];tl=pill([(96,990,"Photograph",fr(30),IV)]);tr=pill([(W-220,990,"Arnold",fr(30),IV)]);cr=pill([(96,84,"Photograph: Carol M. Highsmith, Library of Congress",fr(26),(226,234,238))])
     def F(k):
-        t=k/30;z=1.035+.02*t/5;P,A=warp(D["P"],z,.66,.6),warp(D["A"],z,.66,.6);x=-120+(W*.56+120)*sm(lin(t,.3,1.9));x=x if t<3.1 else W*.56+(-120-W*.56)*sm(lin(t,3.1,4.4));f=edge(wipe(P,A,x),x) if x>-100 else A;o=sm(lin(t,1.5,1.9))*(1-sm(lin(t,3.0,3.3)));return put(put(put(f,tl,o),tr,o),T,sm(lin(t,.1,.5)))
-    return 175,F
-S=dict(open=s_open,build=s_clip("build",cap("2","Built in code","The white house: 6,480 pieces,\neach one placed by C++.")),explode=s_clip("explode",cap("3","Taken apart","Every board, button and shingle\nis its own piece.")),tree=s_clip("tree",cap("4","Grown, not copied","Limbs traced from the photos,\nthen leaves added one by one."),dx=130),street=s_clip("street",cap("5","The whole street","Nine buildings, all from\nthe same small kit of parts."),g=1),fit=s_fit,passes=s_pass,end=s_end)
+        t=k/30;i=0 if t<6.2 else 1 if t<9.8 else 2;u=t-(0,6.2,9.8)[i];p,a=[warp(q,1.02+.012*u,.6,.5) for q in V[i]];LO,HI=-110,W+110
+        x=(LO+(HI-LO)*sm(lin(u,.4,3.0)) if u<3.2 else HI+(LO-HI)*sm(lin(u,3.2,5.8))) if i==0 else LO+(HI-LO)*sm(lin(u,.3,3.3))
+        f=p if x>=HI else a if x<=LO else edge(wipe(p,a,x),x);l=sm((x-330)/160);r=sm((W-330-x)/160);f=put(put(f,tl,l),tr,r);return put(f,cr,1. if i==0 else 0.) if i==0 else f
+    return 400,F
+def s_end():
+    D=arn();T=layer([(96,84,"Painted Ladies",rg(112),IV),(100,236,"Built by Claude in C++. Rendered in Arnold.",fr(34),(240,244,246)),(100,286,"Photograph: Carol M. Highsmith, Library of Congress",fr(26),(226,234,238))])
+    return 110,lambda k:put(warp(D["A"],1.02+.02*k/110,.66,.6),T,sm(lin(k/30,.2,.7)))
+S=dict(open=s_open,build=s_clip("build",cap("2","Built in code","The white house: 6,480 pieces,\neach one placed by C++.")),explode=s_clip("explode",cap("3","Taken apart","Every board, button and shingle\nis its own piece.")),tree=s_clip("tree",cap("4","Grown, not copied","Limbs traced from the photos,\nthen leaves added one by one."),dx=130),street=s_clip("street",cap("5","The whole street","Nine buildings, all from\nthe same small kit of parts."),g=1),fit=s_fit,passes=s_pass,direct=s_direct,end=s_end)
 def fin(f,k,n,first,last): q=1 if (first and k<8) else min(1,(k+1)/8);q=min(q,1 if last else (n-k)/8);return np.clip(BG*(1-q)+f*q+.5,0,255).astype(np.uint8)
 if sys.argv[1]=="still":
     r=[]
-    for nm,ks in(("open",(20,120)),("build",(100,)),("explode",(95,)),("tree",(105,)),("street",(60,)),("fit",(45,125)),("passes",(70,115)),("end",(75,170))):
+    for nm,ks in(("direct",(50,110,235,265,330,360)),("end",(80,80))):
         n,F=S[nm]()
         for k in ks: r.append(cv2.resize(np.clip(F(k),0,255).astype(np.uint8),(800,450),interpolation=3))
-    cv2.imwrite("/tmp/zz.jpg",np.vstack([np.hstack(r[i:i+2]) for i in range(0,len(r)-1,2)]),[1,90])
+    cv2.imwrite("/tmp/zz.jpg",np.vstack([np.hstack(r[i:i+2]) for i in range(0,len(r),2)]),[1,90])
 else:
     names=list(S)
     for nm in(sys.argv[2:] or names):

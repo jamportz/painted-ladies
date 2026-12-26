@@ -4,7 +4,7 @@ import cv2,numpy as np,sys,subprocess,glob,os
 from PIL import Image,ImageDraw,ImageFont
 from fontTools.ttLib import TTFont
 from dev import photo
-W,H,FPS,END=1920,1080,30,12.0
+W,H,FPS,END=1920,1080,30,18.0
 def font(pat,size):
     o="/tmp/"+pat+".ttf"
     if not os.path.exists(o): f=TTFont(glob.glob("/tmp/fnt/**/"+pat+".woff2",recursive=True)[0]); f.flavor=None; f.save(o)
@@ -18,7 +18,7 @@ def text(draws):
     a=np.asarray(m).astype(np.float32); sh=cv2.GaussianBlur(a[...,3],(0,0),9)/255*.45; al=a[...,3]/255; return a[...,2::-1],al[...,None],sh[...,None]
 X=96
 title=text([((X,84),"The making of",it,(255,206,120,255)),((X-5,132),"Painted Ladies",ti,(246,240,228,255))])
-caps=[text([((X,282),s,ca,(240,244,246,255))]) for s in("Photograph: Carol M. Highsmith, Library of Congress","The mesh: 18.1 million triangles, built in C++","Rendered in Arnold")]
+caps=[text([((X,282),s,ca,(240,244,246,255))]) for s in("Photograph: Carol M. Highsmith, Library of Congress","The mesh: 18.1 million triangles, built in C++","Rendered in Arnold","Photograph on the left, Arnold on the right\nPhoto: Carol M. Highsmith, Library of Congress")]
 def over(f,t,o): c,a,s=t; f=f*(1-s*o); return f*(1-a*o)+c*a*o
 sm=lambda x:(lambda x:x*x*x*(x*(6*x-15)+10))(min(max(x,0),1)); lin=lambda t,a,b:min(max((t-a)/(b-a),0),1)
 yy,xx=np.mgrid[0:H,0:W].astype(np.float32); TILT=.125; D=xx-(yy-H/2)*TILT; LO,HI=-90,W+90; MID=.60*W
@@ -29,17 +29,19 @@ def frame(t):
     elif t<5.0:
         x=LO+(HI-LO)*sm(lin(t,1.2,3.6)); f=g(1) if x>=HI else None
         if f is None: l=np.clip(x-D+.5,0,1)[...,None]; f=g(1)*l+g(0)*(1-l)
+    elif t>=11.0:
+        x=LO+(HI-LO)*sm(lin(t,11.0,13.6)) if t<13.9 else HI+(LO-HI)*sm(lin(t,13.9,16.5)); l=np.clip(x-D+.5,0,1)[...,None]; f=g(0)*l+g(2)*(1-l)
     else:
         x=HI+(MID-HI)*sm(lin(t,5.0,6.7)) if t<7.6 else MID+(LO-MID)*sm(lin(t,7.6,9.5))
         l=np.clip(x-D+.5,0,1)[...,None]; f=g(1)*l+g(2)*(1-l)
     if x is not None and LO<x<HI:
         e=np.abs(D-x); f=f+np.exp(-(e/16)**2)[...,None]*np.float32([20,60,90]); b=np.clip(2.6-e,0,1)[...,None]; f=f*(1-b)+np.float32([70,178,255])*b
     f=over(f,title,sm(lin(t,0,.01)))
-    for i,o in enumerate((1-lin(t,1.5,1.9),lin(t,2.0,2.4)*(1-lin(t,7.7,8.0)),lin(t,8.6,9.1))):
+    for i,o in enumerate((1-lin(t,1.5,1.9),lin(t,2.0,2.4)*(1-lin(t,7.7,8.0)),lin(t,8.6,9.1)*(1-lin(t,10.8,11.1))+lin(t,16.6,17.0),lin(t,11.1,11.5)*(1-lin(t,16.2,16.5)))):
         if o>0: f=over(f,caps[i],o)
     return np.clip(f+.5,0,255).astype(np.uint8)
 if sys.argv[1]=="still":
-    v=[frame(t) for t in(.5,2.3,4.6,7.1,8.3,11.5)]; r=[cv2.resize(x,(960,540),interpolation=3) for x in v]
+    v=[frame(t) for t in(.5,7.1,10,12.2,15.2,17.6)]; r=[cv2.resize(x,(960,540),interpolation=3) for x in v]
     cv2.imwrite("/tmp/zz.jpg",np.vstack([np.hstack(r[i:i+2]) for i in(0,2,4)]),[1,92]); cv2.imwrite("/tmp/mid.png",v[3])
 else:
     o="out/Painted Ladies making of.mp4"; tmp="/tmp/film_part.mp4"
