@@ -40,6 +40,7 @@ button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:
 .cmp input{position:absolute;opacity:0;pointer-events:none;width:100%;bottom:0;left:0;margin:0}
 .cmp:has(input:focus-visible) .line::after{outline:3px solid #9a2f2b;outline-offset:2px}
 .tag{position:absolute;bottom:12px;padding:5px 11px;border-radius:14px;background:#0f1a26b8;color:#fff;font-size:14px;font-weight:600;pointer-events:none}.tag.l{left:12px}.tag.r{right:12px}
+.say .code{display:inline-flex;align-items:center;gap:10px;margin-top:22px;min-height:46px;padding:0 20px;border-radius:23px;background:#fff;color:#16212d;font-weight:600;font-size:16px;text-decoration:none;pointer-events:auto;box-shadow:0 2px 12px #0003}.say .code:hover{background:#eaf1f8}.say .code svg{width:20px;height:20px;flex:none}.hero:has(.zoomed) .say .code{pointer-events:none}
 #a{aspect-ratio:3989/2821}#a .pic{aspect-ratio:3989/2821}#b{aspect-ratio:2400/1230}#b .pic{aspect-ratio:2400/1230}
 @media(min-width:900px){
  .say{position:absolute;z-index:2;left:0;top:0;padding:clamp(34px,4.2vw,64px) 0 0 max(5vw,16px);width:min(52%,640px);pointer-events:none;transition:opacity .3s}
@@ -51,6 +52,7 @@ button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:
  <div class="say">
   <h1>Six Painted Ladies, rebuilt in code</h1>
   <p>A C++ program builds every board, shingle and leaf of this San Francisco street, and Arnold renders it. Drag the line to compare: photograph on the left, render on the right.</p>
+  <a class="code" href="https://github.com/jamportz/painted-ladies" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>Get the code on GitHub</a>
  </div>
  <figure class="cmp" id="a">
   <div class="pic"><img src="img/a-render-m.jpg" data-full="img/a-render.jpg" width="3989" height="2821" alt="Arnold render of a row of six ornate Victorian houses climbing a hill under a blue sky, with clipped trees in front"></div>

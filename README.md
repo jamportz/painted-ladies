@@ -55,6 +55,10 @@ Tested with the Arnold in Maya 2027. `build.sh` uses the same compiler flags as 
 Neither photograph shows the road, the backs of the houses or the rear roofs, so those are invented.
 Curtains, carving and leaves are similar to the real ones, not copies.
 
+## Licence
+
+MIT, see [LICENSE](LICENSE). It covers the code, not the photographs in `reference/`, which are credited below, and not Arnold, which needs its own licence.
+
 ## Credits
 
 Photographs by Carol M. Highsmith, 2012: [the match](https://www.loc.gov/item/2013630350/) and [the second angle](https://www.loc.gov/item/2013630349/).
