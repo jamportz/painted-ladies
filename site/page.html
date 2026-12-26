@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Painted Ladies rebuilt</title>
+<meta name="claude:search" content="A visual report comparing two photographs of San Francisco's Painted Ladies with a 3D version built by a C++ program and rendered in Arnold. Drag a line across each pair to compare photo and render, jump to details, open close-ups and new viewpoints, and read how it was made and what is still off. Sky-blue opening picture, before and after sliders, case study, making of.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600&family=Old+Standard+TT:wght@400;700&display=swap">
+<style>
+/* Plan: the photograph's own sky blue leads, on white; brick red from the third house marks what matters. Titles in Old Standard, a face of the houses' own decade. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1a26);--ink:light-dark(#16212d,#e9eff5);--soft:light-dark(#516173,#a3b3c4);--rule:light-dark(#d5dee8,#2a3a4c);--sky:#5a86b3;--deep:#2f5d8c;--mist:light-dark(#eaf1f8,#17273a);--red:light-dark(#9a2f2b,#ff9c8e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Old Standard TT","Times New Roman",serif;font-weight:700;line-height:1.05;letter-spacing:-.012em;margin:0;text-wrap:balance}
+h2{font-size:clamp(32px,4.2vw,50px)}h3{font-size:18px;line-height:1.3;margin:0 0 4px}p{margin:0;max-width:66ch;text-wrap:pretty}
+a{color:inherit;text-underline-offset:3px}img{display:block;max-width:100%}figure{margin:0}
+.band{padding:clamp(36px,5vw,76px) max(5vw,16px)}.wrap{max-width:1240px;margin:auto}
+.lead{margin-top:14px;color:var(--soft);font-size:18px}figcaption{margin-top:10px;font-size:15px;line-height:1.45;color:var(--soft)}
+button{font:500 15px/1.2 "Libre Franklin",system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer;flex:none}
+button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.scroll{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:thin}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;color:#fff;background:linear-gradient(#2f629a 0,#2f629a00 82%),linear-gradient(90deg,#5881af,#5782af 25%,#5681ae 50%,#5680b2 75%,#5a84b3)}
+.say{padding:clamp(28px,6vw,48px) max(5vw,16px) 56px}
+.say h1{font-size:clamp(38px,9vw,52px)}.say p{margin-top:14px;max-width:46ch}
+.cmp{position:relative;overflow:hidden;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none;--at:47%}
+.pic{position:absolute;left:0;bottom:0;width:100%;transition:left .7s cubic-bezier(.3,.7,.2,1),top .7s cubic-bezier(.3,.7,.2,1),width .7s cubic-bezier(.3,.7,.2,1)}
+.pic img{width:100%;height:100%;pointer-events:none}
+.ph{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+.line{position:absolute;top:0;bottom:0;left:var(--at);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 7px #0008}
+.line::after{content:"";position:absolute;left:-21px;top:58%;width:44px;height:44px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cpath d='M17 14l-8 8 8 8M27 14l8 8-8 8' fill='none' stroke='%232f5d8c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");box-shadow:0 2px 10px #0006}
+.cmp input{position:absolute;opacity:0;pointer-events:none;width:100%;bottom:0;left:0;margin:0}
+.cmp:has(input:focus-visible) .line::after{outline:3px solid #9a2f2b;outline-offset:2px}
+.tag{position:absolute;bottom:12px;padding:5px 11px;border-radius:14px;background:#0f1a26b8;color:#fff;font-size:14px;font-weight:600;pointer-events:none}.tag.l{left:12px}.tag.r{right:12px}
+#a{aspect-ratio:3989/2821}#a .pic{aspect-ratio:3989/2821}#b{aspect-ratio:2400/1230}#b .pic{aspect-ratio:2400/1230}
+@media(min-width:900px){
+ .say{position:absolute;z-index:2;left:0;top:0;padding:clamp(34px,4.2vw,64px) 0 0 max(5vw,16px);width:min(52%,640px);pointer-events:none;transition:opacity .3s}
+ .say h1{font-size:clamp(42px,4.1vw,52px)}.hero:has(.zoomed) .say{opacity:0}
+ #a::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 58% at 0 0,#143f70b5,#143f7000);transition:opacity .3s}#a.zoomed::after{opacity:0}
+}
+</style>
+<header class="hero">
+ <div class="say">
+  <h1>Six Painted Ladies, rebuilt in code</h1>
+  <p>A C++ program builds every board, shingle and leaf of this San Francisco street, and Arnold renders it. Drag the line to compare: photograph on the left, render on the right.</p>
+ </div>
+ <figure class="cmp" id="a">
+  <div class="pic"><img src="img/a-render-m.jpg" data-full="img/a-render.jpg" width="3989" height="2821" alt="Arnold render of a row of six ornate Victorian houses climbing a hill under a blue sky, with clipped trees in front"></div>
+  <div class="ph"><div class="pic"><img src="img/a-photo-m.jpg" data-full="img/a-photo.jpg" width="3989" height="2821" alt="Photograph of the same six houses from the same spot"></div></div>
+  <span class="tag l">Photo</span><span class="tag r">Arnold</span><div class="line"></div>
+  <input type="range" id="a-at" min="0" max="100" step="1" value="47" aria-label="Position of the line between photograph and render">
+ </figure>
+</header>
+
+<style>
+.under{padding-top:6px;padding-bottom:clamp(28px,4vw,52px)}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:26px 0 0;border-top:1px solid var(--rule)}
+.nums div{padding:16px 18px 0 0}.nums div+div{padding-left:18px;border-left:1px solid var(--rule)}
+.nums dt{font:700 clamp(28px,3.4vw,42px)/1.05 "Old Standard TT",serif}.nums dd{margin:6px 0 0;font-size:15px;line-height:1.4;color:var(--soft)}
+@media(max-width:700px){.nums{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.nums div{padding:14px 14px 14px 0}.nums div+div{padding-left:0;border-left:0}.nums div:nth-child(even){padding-left:14px;border-left:1px solid var(--rule)}.nums div:nth-child(n+3){border-top:1px solid var(--rule)}}
+</style>
+<section class="band under"><div class="wrap">
+ <div class="scroll" data-for="a" role="group" aria-label="Look closer at the first pair"></div>
+ <dl class="nums">
+  <div><dt>18.1 million</dt><dd>triangles in this view, 12.7 million of them in the leaves</dd></div>
+  <div><dt>None</dt><dd>of it from model files, scans or photo textures. The only images loaded are maps of the sky</dd></div>
+  <div><dt>15 min</dt><dd>to render this picture at 4K, on one 32-core cloud machine</dd></div>
+  <div><dt>2 sessions</dt><dd>one evening to build it from the photographs, and one night of corrections three days later</dd></div>
+ </dl>
+</div></section>
+
+<section class="band" style="background:var(--mist)"><div class="wrap">
+ <h2>The same street from a second camera</h2>
+ <p class="lead">The houses, trees, sun and light from the sky are identical. Only the camera, the exposure and the sky behind it change, and the city comes into view.</p>
+ <figure style="margin-top:24px"><div class="cmp" id="b" style="--at:52%">
+  <div class="pic"><img loading="lazy" src="img/b-render.jpg" width="2400" height="1230" alt="Arnold render of the houses from the park, with the San Francisco skyline behind"></div>
+  <div class="ph"><div class="pic"><img loading="lazy" src="img/b-photo.jpg" width="2400" height="1230" alt="Photograph of the same houses and skyline from the park"></div></div>
+  <span class="tag l">Photo</span><span class="tag r">Arnold</span><div class="line"></div>
+  <input type="range" id="b-at" min="0" max="100" step="1" value="52" aria-label="Position of the line between the second photograph and render">
+ </div>
+ <div class="scroll" data-for="b" role="group" aria-label="Look closer at the second pair"></div>
+ <figcaption>Cropped at the top. Three people at the photograph's lower edge are left out of the render.</figcaption></figure>
+</div></section>
+
+<style>
+.views{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(18px,2.4vw,32px);margin-top:28px}
+.views figure{grid-column:span 6}.views figure.wide{grid-column:1/-1}
+.views button{display:block;width:100%;height:auto;min-height:0;padding:0;border:0;border-radius:0;background:var(--mist);cursor:zoom-in}.views img{width:100%;height:auto}
+@media(max-width:620px){.views figure{grid-column:1/-1}}
+dialog{border:0;padding:0;margin:0;width:100vw;height:100%;max-width:none;max-height:none;background:#0b121b;color:#fff}
+dialog div{width:100%;height:100%;overflow:auto;-webkit-overflow-scrolling:touch}dialog img{max-width:none;width:max(100%,1800px);height:auto}
+dialog button{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));z-index:2;background:#fff;color:#16212d;border:0;box-shadow:0 2px 12px #0008}
+</style>
+<section class="band"><div class="wrap">
+ <h2>Views nobody photographed</h2>
+ <p class="lead">Because it's a scene and not a picture, the camera can go anywhere. Each of these was rendered from a spot neither photograph shows. Tap one to look closely.</p>
+ <div class="views">
+  <figure class="wide"><button type="button" aria-label="Enlarge: From above the road"><img loading="lazy" src="img/above.jpg" srcset="img/above-s.jpg 900w, img/above.jpg 1980w" sizes="(min-width:1370px) 1240px, 92vw" data-full="img/above.jpg" width="1980" height="1320" alt="Arnold render: from above the road"></button><figcaption><b style="color:var(--ink)">From above the road.</b> The whole row at once: every roof, porch and flight of steps, with the beige neighbour in the corner.</figcaption></figure>
+  <figure class=""><button type="button" aria-label="Enlarge: The blue house's bay window"><img loading="lazy" src="img/bay.jpg" srcset="img/bay-s.jpg 900w, img/bay.jpg 1800w" sizes="(min-width:1370px) 604px, (min-width:621px) 45vw, 92vw" data-full="img/bay.jpg" width="1800" height="1350" alt="Arnold render: the blue house's bay window"></button><figcaption><b style="color:var(--ink)">The blue house's bay window.</b> Curtains and a blind behind wavy glass, with the street reflected in it.</figcaption></figure>
+  <figure class=""><button type="button" aria-label="Enlarge: The white house's gable"><img loading="lazy" src="img/gable.jpg" srcset="img/gable-s.jpg 900w, img/gable.jpg 1800w" sizes="(min-width:1370px) 604px, (min-width:621px) 45vw, 92vw" data-full="img/gable.jpg" width="1800" height="1350" alt="Arnold render: the white house's gable"></button><figcaption><b style="color:var(--ink)">The white house's gable.</b> Each shingle, button and lattice bar is its own piece.</figcaption></figure>
+  <figure class=""><button type="button" aria-label="Enlarge: From the pavement"><img loading="lazy" src="img/pavement.jpg" srcset="img/pavement-s.jpg 900w, img/pavement.jpg 1800w" sizes="(min-width:1370px) 604px, (min-width:621px) 45vw, 92vw" data-full="img/pavement.jpg" width="1800" height="1350" alt="Arnold render: from the pavement"></button><figcaption><b style="color:var(--ink)">From the pavement.</b> Looking up through one of the rebuilt trees at the blue house.</figcaption></figure>
+  <figure class=""><button type="button" aria-label="Enlarge: From the far end"><img loading="lazy" src="img/farend.jpg" srcset="img/farend-s.jpg 900w, img/farend.jpg 1800w" sizes="(min-width:1370px) 604px, (min-width:621px) 45vw, 92vw" data-full="img/farend.jpg" width="1800" height="1200" alt="Arnold render: from the far end"></button><figcaption><b style="color:var(--ink)">From the far end.</b> Back up the hill, the opposite way to the first photograph.</figcaption></figure>
+ </div>
+</div></section>
+<dialog id="big" aria-label="Enlarged picture"><button type="button" id="big-close">Close</button><div tabindex="0"><img alt=""></div></dialog>
+
+<style>
+.made{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,64px);align-items:start;margin-top:28px}
+.made svg{width:100%;height:auto;display:block}.made svg text{font:500 20px "Libre Franklin",system-ui,sans-serif;fill:#fff}
+.made ol{list-style:none;margin:0;padding:0;display:grid;gap:22px}.made p{font-size:16px}
+.blue{background:var(--deep);color:#fff;--soft:#d3e1ef;--rule:#6d93b9}
+@media(max-width:820px){.made{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){.made svg text{font-size:29px}}
+</style>
+<section class="band blue"><div class="wrap">
+ <h2>Measured, then built, then checked</h2>
+ <div class="made">
+  <figure>
+<!--PLAN-->
+   <figcaption>The street from above. Camera positions, house widths and trees are to scale, worked out from the photographs alone. How far back the houses go is a guess.</figcaption>
+  </figure>
+  <ol>
+   <li><h3>Both cameras were solved first</h3><p>Points visible in both photographs fix each camera's position, direction and lens. After that, anything seen in both can be placed in space. Windows sit within about 6 cm of where the photograph has them.</p></li>
+   <li><h3>Each house is a table of measurements</h3><p>The program feeds the numbers to a small joinery kit it also contains: mouldings, turned posts, carved panels, siding, shingles, and sash windows with curtains hanging behind real glass. It comes to about 1,600 lines of C++.</p></li>
+   <li><h3>One sun and one sky light both pictures</h3><p>Arnold recorded the sun and the sky separately in a single render. A solver then found the strengths, paint colours and tone curve that suit both photographs at once.</p></li>
+   <li><h3>The visible sky is fitted to each photograph</h3><p>It's a smooth gradient that only the camera sees. The light itself comes from a computed clear sky and the sun. The film grain was measured from the photographs too.</p></li>
+   <li><h3>Arnold took it straight from memory</h3><p>Shapes, materials, lights and camera all went in through the C++ API, with no scene file and no Maya session. Extra outputs saying which pixel was glass, paint or leaf let each be checked on its own.</p></li>
+  </ol>
+ </div>
+</div></section>
+
+<style>
+.trees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.6vw,22px);margin-top:28px}.trees img{width:100%;height:auto}.trees b{color:var(--ink)}
+@media(max-width:700px){.trees{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap">
+ <h2>The trees had to be done twice</h2>
+ <p class="lead">Feedback on the first version was that the trees looked like a different species, with little trunk or branch showing. That was right, so they were rebuilt from close study of both photographs.</p>
+ <div class="trees">
+  <figure><img loading="lazy" src="img/tree-first.jpg" width="840" height="474" alt="First version: a deep, bushy crown hides most of the limbs"><figcaption><b>First version.</b> Small pointed leaves spread evenly, in a deep crown that hides most of the limbs.</figcaption></figure>
+  <figure><img loading="lazy" src="img/tree-photo.jpg" width="840" height="474" alt="Photograph: clipped trees with rounded crowns over bare, spreading limbs"><figcaption><b>Photograph.</b> Clipped crowns, hollow underneath, over pale limbs that spread from a low fork.</figcaption></figure>
+  <figure><img loading="lazy" src="img/tree-now.jpg" width="840" height="474" alt="Rebuilt version: crowns and limbs that follow the photograph"><figcaption><b>Rebuilt.</b> Outlines and main limbs measured from the photographs, then grown leaf by leaf. Leaf colour is set between the two photographs.</figcaption></figure>
+ </div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,5vw,80px)}@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.bars{display:grid;gap:16px;margin:26px 0 18px}.bars div{display:grid;gap:5px}.bars span{display:flex;justify-content:space-between;gap:12px;font-size:16px}.bars b{font-weight:600;flex:none}
+.bars i{display:block;height:20px;background:var(--bg);border-radius:2px}.bars i::before{content:"";display:block;height:100%;width:var(--w);background:var(--sky);border-radius:2px}.bars .key i::before{background:var(--red)}
+.off{margin:24px 0 0;padding:0;list-style:none}.off li{padding:12px 0;border-top:1px solid var(--rule);font-size:16px}.off li:last-child{border-bottom:1px solid var(--rule)}
+</style>
+<section class="band" style="background:var(--mist)"><div class="wrap two">
+ <div>
+  <h2>How close it is</h2>
+  <div class="bars">
+   <div><span>Sky<b>1.3 of 255</b></span><i style="--w:.5%"></i></div>
+   <div class="key"><span>Houses, trees and street, fine detail blurred out<b>18.3 of 255</b></span><i style="--w:7.2%"></i></div>
+   <div><span>Houses, trees and street, pixel by pixel<b>38.0 of 255</b></span><i style="--w:14.9%"></i></div>
+  </div>
+  <p style="font-size:16px">Average brightness difference from the first photograph; a full bar would be black against white. The last figure stays high because no leaf, shingle or curtain fold falls exactly where the real one did.</p>
+  <p style="font-size:16px;margin-top:12px">Edges that could be matched to the photograph sit a typical 1.1 pixels from it at 4K, and about half are within one pixel. That covers under a quarter of the edge points checked. Before a last pass that shifted about 6,000 pieces of the houses, the gap was 3.1.</p>
+ </div>
+ <div>
+  <h2>What's still off</h2>
+  <ul class="off">
+   <li>Wear is lighter than in the photographs: a little peeling paint and grime, but no cables or patched boards.</li>
+   <li>The stained glass and the carved friezes are simpler than the real ones.</li>
+   <li>Each main tower follows its own outline and window grid, but the small buildings below them are filler.</li>
+   <li>The road, the pavement, the backs of the houses and the rear roofs are guesswork, since neither photograph shows them well.</li>
+   <li>Leaf colour is a compromise between the two photographs. In the first, the leaves come out about a sixth too dark; in the second, about a tenth too bright.</li>
+   <li>The second photograph also supplied measurements and colours, so it isn't an independent test.</li>
+   <li>The renders are denoised, then toned and given grain after Arnold finishes.</li>
+  </ul>
+ </div>
+</div></section>
+
+<style>
+footer{background:var(--sky);background:#3c6a99;color:#fff}footer p{font-size:15px}footer p+p{margin-top:10px}
+</style>
+<footer class="band"><div class="wrap">
+ <p>Photographs by Carol M. Highsmith, 2012: <a href="https://www.loc.gov/item/2013630350/">the match</a> and <a href="https://www.loc.gov/item/2013630349/">the second angle</a>. The Jon B. Lovelace Collection of California Photographs in Carol M. Highsmith's America Project, Library of Congress, Prints and Photographs Division. The Library lists no known restrictions on their use.</p>
+ <p>Scene, program and measurements by Claude, 22 December 2026, refined 26 December. Rendered with Autodesk Arnold.</p>
+</div></footer>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), all=(s,r=document)=>[...r.querySelectorAll(s)];
+// regions to jump to, as fractions of the picture: left, top, width
+const spots={
+ a:[["Whole street"],["White gable",.70,.06,.27],["Bay window",.565,.455,.255],["Balcony and columns",.735,.39,.265],["Third and fourth houses",.255,.33,.32],["Far end",.0,.44,.27],["Trees",.52,.70,.42]],
+ b:[["Whole view"],["Skyline",.38,.18,.34],["White house",.795,.42,.205],["Blue house",.635,.44,.20],["Yellow house",.355,.46,.19],["Turret",.0,.44,.24],["Trees",.60,.70,.40]]};
+for(const id of["a","b"]){
+ const c=$("#"+id), pics=all(".pic",c), r=$("input",c), row=$(`[data-for=${id}]`), PR=id==="a"?3989/2821:2400/1230;let now=spots[id][0],full=false;
+ const sharp=()=>{if(full)return;full=true;const is=all("img[data-full]",c);Promise.all(is.map(i=>{const n=new Image;n.src=i.dataset.full;return n.decode()})).then(()=>is.forEach(i=>i.src=i.dataset.full)).catch(()=>{full=false})};if(innerWidth*devicePixelRatio>2400)sharp();   // both pictures change together
+ const set=v=>{v=Math.max(0,Math.min(100,v));c.style.setProperty("--at",v+"%");r.value=v};
+ const go=(s,quick)=>{now=s;const W=c.clientWidth,Hc=c.clientHeight,H=W/PR;let L=0,T=Hc-H,K=1;
+  if(s.length>1){const z=1/s[3],h=Hc/z,x=Math.max(0,Math.min(W-W/z,s[1]*W)),y=Math.max(0,Math.min(H-h,s[2]*H));L=-x*z;T=-y*z;K=z;sharp()}
+  pics.forEach(p=>{if(quick)p.style.transition="none";p.style.cssText+=`;bottom:auto;left:${L}px;top:${T}px;width:${K*W}px`;if(quick){p.offsetWidth;p.style.transition=""}});c.classList.toggle("zoomed",s.length>1);all("button",row).forEach(b=>b.setAttribute("aria-pressed",b.textContent===s[0]))};
+ row.append(...spots[id].map(s=>{const b=document.createElement("button");b.type="button";b.textContent=s[0];b.onclick=()=>go(s);return b}));go(now,true);
+ const at=e=>set((e.clientX-c.getBoundingClientRect().left)/c.clientWidth*100);let down=false;
+ c.addEventListener("pointerdown",e=>{if(e.button)return;down=true;try{c.setPointerCapture(e.pointerId)}catch{}at(e)});
+ c.addEventListener("pointermove",e=>down&&at(e));for(const n of["pointerup","pointercancel"])c.addEventListener(n,()=>down=false);
+ r.addEventListener("input",()=>set(+r.value));const ro=new ResizeObserver(()=>go(now,true));ro.observe(c);
+}
+const big=$("#big"),bi=$("img",big),box=$("div",big);
+for(const b of all(".views button"))b.onclick=()=>{const i=$("img",b);bi.src=i.dataset.full;bi.alt=i.alt;big.showModal();const mid=()=>{box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;box.scrollTop=(box.scrollHeight-box.clientHeight)/2};bi.onload=mid;mid()};
+$("#big-close").onclick=()=>big.close();
+}
+</script>
+</body>
+</html>

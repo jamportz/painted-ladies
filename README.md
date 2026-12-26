@@ -1,7 +1,9 @@
 # Painted Ladies
 
-A photograph of San Francisco's Painted Ladies, rebuilt by Claude as about 1,600 lines of C++ and rendered in Autodesk Arnold.
+A photograph of San Francisco's Painted Ladies, rebuilt by Claude as about 1,500 lines of C++ and rendered in Autodesk Arnold.
 There are no 3D scans, model files or photo textures. The only images it loads are four small maps of the sky.
+
+**[See the showcase: how it was made, with the numbers](https://jamportz.github.io/painted-ladies/)**
 
 ![Mesh on the left, Arnold render on the right](docs/swipe.jpg)
 
@@ -42,6 +44,7 @@ Tested with the Arnold in Maya 2027. `build.sh` uses the same compiler flags as 
 | `data/` | cameras, light and paint settings, sky maps, and the small fitted corrections (`settle.bin`) |
 | `tools/` | camera solving, measuring, light solving, developing. Research scripts: expect rough edges. `fit.py` was rewritten for this repo and the light solver hasn't been re-run with it |
 | `film/` | the making-of film: pieces assembling, the exploded house, wireframes |
+| `site/` | the source of the showcase page, which is built onto the `gh-pages` branch |
 | `reference/` | the two photographs |
 
 ![The white house taken apart](docs/explode.jpg)

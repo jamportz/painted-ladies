@@ -1,0 +1,179 @@
+<!--=head--><meta name="description" content="A photograph of San Francisco's Painted Ladies rebuilt as 1,500 lines of C++ and rendered through the Arnold API: how the cameras, geometry, light and final fit were worked out, with the measurements.">
+<meta property="og:title" content="Six Painted Ladies, rebuilt in code"><meta property="og:description" content="A photograph rebuilt in C++ by Claude and rendered in Arnold. 18.1 million triangles, no scans or models."><meta property="og:image" content="https://jamportz.github.io/painted-ladies/img/poster.jpg"><meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:"Old Standard TT";font-weight:400;font-display:swap;src:url(fonts/old-standard-tt-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Old Standard TT";font-weight:700;font-display:swap;src:url(fonts/old-standard-tt-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Old Standard TT";font-weight:400;font-style:italic;font-display:swap;src:url(fonts/old-standard-tt-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:400;font-display:swap;src:url(fonts/libre-franklin-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:500;font-display:swap;src:url(fonts/libre-franklin-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:600;font-display:swap;src:url(fonts/libre-franklin-latin-600-normal.woff2) format("woff2")}
+html{scroll-padding-top:20px}
+.go{display:flex;flex-wrap:wrap;gap:10px 24px;padding:18px 0 0;font-size:16px}.go a{font-weight:500;padding:8px 0}
+.tech{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:start;margin-top:28px}
+.tech p+p,.tech pre+p,.tech p+pre,.tech figure+p,.tech p+figure,.tech table+p{margin-top:16px}.tech p{font-size:16.5px}.tech>p+p{margin-top:0}.steps+p,.pair+p{margin-top:18px}.tech .eq{font-size:clamp(22px,2.4vw,27px)}.tech img,.full img,video{width:100%;height:auto;border-radius:3px}
+.full{margin-top:28px}.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+pre{margin:0;padding:18px 20px;overflow-x:auto;background:light-dark(#fff,#0b131d);border:1px solid var(--rule);border-radius:3px;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink)}
+pre b{font-weight:400;color:light-dark(#0b3fc4,#8db4ff)}pre i{font-style:normal;color:light-dark(#1d7a35,#7fd193)}pre u{text-decoration:none;color:light-dark(#c0261c,#ff9c8e)}
+.eq{margin:18px 0;font:italic 400 clamp(21px,2.4vw,27px)/1.5 "Old Standard TT",serif}.eq span{font-style:normal}.eq sup{font-size:.62em;line-height:0}
+.frac{display:inline-grid;vertical-align:middle;text-align:center;font-style:italic!important;margin:0 .25em}.frac>span{font-style:italic;padding:0 .3em}.frac>span+span{border-top:1.5px solid currentColor}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 14px 10px 0;border-top:1px solid var(--rule);vertical-align:top}thead th{border-top:0;color:var(--soft);font-weight:500}tbody th{font-weight:500}tr:last-child>*{border-bottom:1px solid var(--rule)}td.n,th.n{text-align:right;padding-right:0;padding-left:14px;white-space:nowrap}
+.steps{margin:0;padding-left:1.3em;display:grid;gap:12px;font-size:16.5px}.steps li::marker{font-weight:600}
+.key b{font-weight:600}.key .o{color:light-dark(#b45309,#ffb45c)}.key .c{color:light-dark(#0c7489,#8fe9ff)}
+.plan{max-width:560px}.plan svg{width:100%;height:auto;display:block;border-radius:3px}.plan svg text{font:500 20px "Libre Franklin",system-ui,sans-serif;fill:#fff}
+@media(max-width:820px){.tech{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){.plan svg text{font-size:29px}pre{font-size:13px;padding:14px}}
+</style>
+<!--=nums--><dl class="nums">
+  <div><dt>18.1 million</dt><dd>triangles, 12.7 million of them in leaves, from about 1,500 lines of C++</dd></div>
+  <div><dt>None</dt><dd>of it from model files, scans or photo textures. The only images loaded are maps of the sky</dd></div>
+  <div><dt>13.4 billion</dt><dd>rays in the 4K picture, traced in 15 minutes on one 32-core machine</dd></div>
+  <div><dt>1.1 pixels</dt><dd>typical gap at 4K between an edge in the render and the same edge in the photograph, where one could be matched</dd></div>
+ </dl>
+ <nav class="go" aria-label="On this page"><a href="https://github.com/jamportz/painted-ladies">Code on GitHub</a><a href="#film">Film</a><a href="#cameras">Cameras</a><a href="#geometry">Geometry</a><a href="#trees">Trees</a><a href="#light">Light and paint</a><a href="#fit">Fitting</a><a href="#render">Render</a><a href="#run">Run it</a></nav>
+<!--=film-->
+<section class="band blue" id="film" style="background:var(--deep);color:#fff;--soft:#d3e1ef"><div class="wrap">
+ <h2>The making of, in 52 seconds</h2>
+ <figure style="margin-top:24px"><video controls preload="none" playsinline poster="img/poster.jpg" width="1280" height="720" src="breakdown.mp4" aria-label="Making-of film: the houses assemble piece by piece, come apart, and turn into the Arnold render"></video>
+ <figcaption>No sound. The teal shots are the scene's own mesh, drawn by a small rasteriser in the repository. The finished pictures are Arnold's.</figcaption></figure>
+</div></section>
+<!--=cameras-->
+<section class="band" id="cameras"><div class="wrap">
+ <h2>Two photographs fix the cameras</h2>
+ <p class="lead">Nothing can be measured from a photograph until you know where it was taken from.</p>
+ <div class="tech">
+  <div>
+   <p>72 points were read off both pictures: finials, gable corners, buttons, column caps. A least-squares solve then found both cameras and all 72 positions together, 230 unknowns in all.</p>
+   <p>Two views alone leave the scale open and the depth weak, so the solve also uses what is known about houses. Pairs of points on one house are level. Points on one wall share a plane. Finials sit over the middle of their gables. Two 25-foot building lots, 15.24 m, set the scale.</p>
+   <p>The typical point lands 1.6 pixels from where it was read in the first photograph and 1.1 in the second, at full resolution. The worst are about 20 pixels out.</p>
+   <div class="t" style="margin-top:20px"><table><thead><tr><th>Camera</th><th class="n">First</th><th class="n">Second</th></tr></thead><tbody>
+    <tr><th>Distance from the house fronts</th><td class="n">24 m</td><td class="n">89 m</td></tr><tr><th>Focal length, in pixels</th><td class="n">13,939</td><td class="n">14,247</td></tr><tr><th>Photograph width, in pixels</th><td class="n">5,718</td><td class="n">6,762</td></tr></tbody></table></div>
+  </div>
+  <figure class="plan"><!--PLAN--><figcaption>The street from above, to scale. How far back the houses go is a guess.</figcaption></figure>
+ </div>
+ <figure class="full"><img loading="lazy" src="img/points.jpg" width="1995" height="1122" alt="The first photograph with about seventy small circles on finials, gable buttons and window corners"><figcaption>Red rings are the points as read from the photograph. The yellow dot in each is where the solved camera puts it.</figcaption></figure>
+</div></section>
+<!--=geometry-->
+<section class="band" id="geometry" style="background:var(--mist)"><div class="wrap">
+ <h2>A carpenter's kit, not a modelling package</h2>
+ <p class="lead">Each house is a table of measurements in metres. A header file of joinery turns the table into triangles.</p>
+ <div class="tech">
+  <div>
+   <p>The kit knows boxes, swept mouldings, turned posts, flat fretwork with holes, lapped siding, shingles, leaded glass and sash windows with curtains behind them. It has no dependencies, so the same code feeds Arnold, a quick previewer and the film.</p>
+   <p>Every physical piece carries its own random number. Shaders use it to vary the paint slightly from board to board, and the final fit uses it to know which triangles move together. The white house has 6,480 pieces.</p>
+   <p>Repeated things are still separate geometry. Each shingle has a thickness, a cut edge and a slightly different width, which is what gives the roofs their broken shadow lines.</p>
+  </div>
+  <div><code-block>
+// src/street.h: one house, from its measurements
+inline void house(Kit& k, const Lady& L) {
+    k.set = L.id;
+    k.place({L.x, L.y, L.z}, L.mirror);
+    k.seed = 1000 * L.gable;
+    gable(k, L);
+    roofs(k, L, 9);
+    upper(k, L, L);
+    balcony(k, L);
+    groundFloor(k, L);
+}
+</code-block><p style="font-size:15px;color:var(--soft)">Line breaks added. The real file is denser.</p></div>
+ </div>
+ <figure class="full"><img loading="lazy" src="img/explode.jpg" width="1280" height="1080" style="max-width:860px;margin:auto" alt="The white house pulled apart into boards, shingles, windows, balusters and steps"><figcaption style="text-align:center">The white house, pulled apart.</figcaption></figure>
+</div></section>
+<!--=treetech-->
+ <div class="tech">
+  <p>Each crown is cut to fit both photographs. Its outline was traced in each picture, and the leaves fill only the space that both outlines allow. Main limbs were traced in both views too, then paired up and placed in space.</p>
+  <p>Leaves grow in bunches on twigs, not evenly, and the underside is left hollow. Every leaf is its own folded piece of mesh. Together they make up two thirds of the scene's triangles.</p>
+ </div>
+<!--=light-->
+<section class="band" id="light" style="background:var(--mist)"><div class="wrap">
+ <h2>Solving for sun, sky, paint and film at once</h2>
+ <p class="lead">A white wall in shade and a grey wall in sun can be the same colour in a photograph. Guessing them one by one goes round in circles.</p>
+ <div class="tech">
+  <div>
+   <p>Arnold rendered the sun and the sky as separate light groups in one pass. Light adds up, so any mix of the two can be worked out afterwards without rendering again.</p>
+   <p>The solver takes each part of each house, sorts its pixels by how much sun and sky they get, and compares the middle values with the photograph. It adjusts the colour of both lights, a correction for each paint, and the two numbers of the tone curve:</p>
+   <p class="eq">y <span>=</span> <span class="frac"><span>x<sup>g</sup> (1 + c)</span><span>x<sup>g</sup> + c</span></span></p>
+   <p>It settled on a contrast <em>g</em> of 1.62 and a shoulder <em>c</em> of 0.40. The white trim is held close to white, which stops the lights and the paints from trading places.</p>
+   <p>The sun sits 39.5° up and 7.5° off square to the house fronts. The sky's light comes from the Preetham clear-sky model.</p>
+  </div>
+  <div><code-block>
+// src/ladies.cpp: a part goes straight into Arnold
+AtNode* s = nd("polymesh", part);
+AiNodeSetArray(s, S("vlist"),
+               to_array(AI_TYPE_VECTOR, P));
+AiNodeSetArray(s, S("nlist"),
+               to_array(AI_TYPE_VECTOR, N));
+
+// one random number for each piece of timber
+AiNodeDeclare(s, S("rnd"), "varying FLOAT");
+AiNodeSetArray(s, S("rnd"),
+               to_array(AI_TYPE_FLOAT, rnd));
+</code-block>
+   <p style="font-size:15px;color:var(--soft)">Shortened. No scene file is written and Maya isn't involved.</p>
+   <p>Most surfaces are OpenPBR: 84 <code>openpbr_surface</code> shaders, with procedural noise for mottling, grime, rain streaks and peeling paint. Leaves and curtains use <code>standard_surface</code>.</p></div>
+ </div>
+ <figure class="full"><img loading="lazy" src="img/passes.jpg" width="1920" height="1080" alt="The render in four slanted strips: surface direction in bright colours, paint colour, white-painted light only, and the finished picture"><figcaption>Left to right: surface direction, paint colour, light alone, and the finished picture. The first two are Arnold outputs that also guide the denoiser.</figcaption></figure>
+</div></section>
+<!--=fit-->
+<section class="band" id="fit"><div class="wrap">
+ <h2>Closing the last three pixels</h2>
+ <p class="lead">Built from measurements alone, edges sat a typical 3.1 pixels from the photograph at 4K. At the nearest house, one pixel is about 2.5 mm.</p>
+ <div class="tech">
+  <div>
+   <ol class="steps">
+    <li>Find edges in the render, and compare a short profile across each one with the photograph to see how far it is out.</li>
+    <li>Discard doubtful matches. Rows of shingles are masked, because they happily line up with the wrong row.</li>
+    <li>Let each visible piece shift, stretch and lean slightly: six numbers each. Pieces that touch are tied together.</li>
+    <li>Solve them all by robust least squares, and repeat with a shorter search each time.</li>
+    <li>Slide each piece along the plane of the house front, so thin trim doesn't sink into the wall.</li>
+   </ol>
+   <p>5,893 pieces moved. Straight timber stays straight, because each piece can only be stretched or tilted as a whole. An earlier attempt with a smooth warp scored well and visibly bent the window sills.</p>
+  </div>
+  <figure><img loading="lazy" src="img/fit.jpg" width="1200" height="700" alt="Wireframe of the white gable before and after fitting, over the dimmed photograph"><figcaption class="key">The white gable, over the photograph. <b class="o">Orange</b> is as first built, <b class="c">blue</b> is after the fit.</figcaption></figure>
+ </div>
+ <div class="tech">
+  <div class="t"><table><thead><tr><th>Measured on the finished render</th><th class="n">Typical gap</th><th class="n">Within 1 px</th></tr></thead><tbody>
+   <tr><th>From measurements alone</th><td class="n">3.1 px</td><td class="n">21%</td></tr><tr><th>First fit, rejected</th><td class="n">0.75 px</td><td class="n">57%</td></tr><tr><th>Final fit</th><td class="n">1.1 px</td><td class="n">48%</td></tr></tbody></table>
+   <p style="font-size:15px;color:var(--soft);margin-top:12px">Only edges that could be matched are counted, under a quarter of those checked. In the final fit the worst tenth are 8 pixels or more out.</p></div>
+  <div>
+   <div class="pair"><figure><img loading="lazy" src="img/broke.jpg" width="700" height="430" alt="First fit: the green house's roof is flat black"><figcaption>First fit</figcaption></figure><figure><img loading="lazy" src="img/mended.jpg" width="700" height="430" alt="Final fit: the same roof with its shingles"><figcaption>Final fit</figcaption></figure></div>
+   <p>The best score was not the best picture. In the first fit, hidden boarding slid up through the green house's shingles. The final version ties each roof to its boarding and gives up a third of a pixel.</p></div>
+ </div>
+</div></section>
+<!--=render-->
+<section class="band" id="render" style="background:var(--mist)"><div class="wrap">
+ <h2>The render, from Arnold's log</h2>
+ <div class="tech">
+  <div class="t"><table><tbody>
+   <tr><th>Arnold</th><td class="n">7.5.4.3, on CPU</td></tr><tr><th>Machine</th><td class="n">32-core AMD EPYC 9R14</td></tr><tr><th>Picture</th><td class="n">3989 × 2821</td></tr><tr><th>Frame time</th><td class="n">15 min 30 s</td></tr><tr><th>Peak memory</th><td class="n">2.7 GB</td></tr><tr><th>Geometry in memory</th><td class="n">584 MB</td></tr></tbody></table></div>
+  <div class="t"><table><tbody>
+   <tr><th>Triangles, none instanced</th><td class="n">18,129,259</td></tr><tr><th>Meshes</th><td class="n">101</td></tr><tr><th>Lights</th><td class="n">sun, sky, backdrop</td></tr><tr><th>Camera samples a pixel</th><td class="n">16</td></tr><tr><th>Diffuse bounces, at most</th><td class="n">4</td></tr><tr><th>Rays</th><td class="n">13.4 billion, 83% shadow</td></tr></tbody></table></div>
+ </div>
+ <div class="tech"><p>Sixteen camera samples is low, so the picture is denoised with Intel's Open Image Denoise, using the paint colour and surface direction outputs as guides. The solved tone curve goes on after that.</p>
+ <p>Last comes grain. Its strength, its colour and how far it runs from pixel to pixel were measured in the clear sky of each photograph. The visible sky is a smooth gradient fitted to each photograph, and only the camera sees it.</p></div>
+</div></section>
+<!--=run-->
+<section class="band" id="run"><div class="wrap">
+ <h2>Run it, or try your own photograph</h2>
+ <div class="tech">
+  <div>
+   <p>The code is <a href="https://github.com/jamportz/painted-ladies">on GitHub</a>. Open it in Claude Code and ask for what you want. The repository tells Claude how the project works.</p>
+   <ul class="off">
+    <li>Render the Painted Ladies in Arnold at a quarter size.</li>
+    <li>Paint the blue house yellow and show me before and after.</li>
+    <li>Here's my photo. Rebuild it in Arnold the same way.</li>
+   </ul>
+   <p style="margin-top:16px">A new photograph is real work, not one click. This one took two long sessions and a person's feedback.</p>
+  </div>
+  <div><code-block>
+# a quick look, with no Arnold needed
+./preview.sh A .2
+
+# the real thing
+export ARNOLD_PATH=/path/to/arnold
+./build.sh
+bin/ladies data/scene.cfg view=A scale=.25 aa=3 \
+    aovs=1 clamp=60 out=out/test_A \
+    backdrop.image=data/backdrop_A.exr
+</code-block><p style="font-size:15px;color:var(--soft)">You need your own Arnold and a licence. The copy that comes with Maya works. The Linux build script hasn't been tested on its own yet.</p></div>
+ </div>
+</div></section>
+<!--=foot-->Rendered with Autodesk Arnold. The code is <a href="https://github.com/jamportz/painted-ladies">on GitHub</a>.
