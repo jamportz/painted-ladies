@@ -39,6 +39,8 @@ Work in this order. Each step has a check; don't go on until it passes.
 - `tools/settle.py` measures the gap across each edge and lets every piece shift, stretch and lean slightly.
 - **Do not use a smooth warp.** It gave better numbers and visibly bent the timber.
 - Slide pieces along the wall they sit on, not square to the camera, or thin trim sinks into the wall.
+- Let small beads and buttons follow what they sit on. Fitted alone, they jitter.
+- Move a roof and the boarding under it as one piece, or the boarding shows through.
 - Mask repeating shingles: they lock onto the wrong row.
 - **Check:** test on whole areas left out of the fit, then look from the second camera.
 

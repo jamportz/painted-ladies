@@ -40,7 +40,7 @@ Tested with the Arnold in Maya 2027. `build.sh` uses the same compiler flags as 
 |---|---|
 | `src/` | the scene: geometry kit, houses, trees, skyline, and the Arnold host (`ladies.cpp`) |
 | `data/` | cameras, light and paint settings, sky maps, and the small fitted corrections (`settle.bin`) |
-| `tools/` | camera solving, measuring, light solving, developing. Research scripts: expect rough edges |
+| `tools/` | camera solving, measuring, light solving, developing. Research scripts: expect rough edges. `fit.py` was rewritten for this repo and the light solver hasn't been re-run with it |
 | `film/` | the making-of film: pieces assembling, the exploded house, wireframes |
 | `reference/` | the two photographs |
 

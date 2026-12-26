@@ -4,7 +4,7 @@
 #include <functional>
 #include "trees.h"
 namespace kit {
-inline bool settles(const std::string& p) { for (const char* s : {"leaf", "bush", "box", "plum", "bark", "grass", "park", "road", "line", "mark", "pavement", "floor"}) if (p.compare(0, strlen(s), s) == 0) return false; return true; }
+inline bool settles(const std::string& p) { for (const char* s : {"leaf", "bush", "box", "plum", "bark", "grass", "park", "road", "line", "mark", "pavement", "floor", "deck", "flash", "core", "dark"}) if (p.compare(0, strlen(s), s) == 0) return false; return true; }
 inline bool sheet(const std::string& p) { for (const char* s : {"roof", "pent", "scale", "body", "glass", "wall"}) if (p.find(s) != std::string::npos) return true; return false; }   // boards and shingles move as one
 // calls f(piece, first vertex, end) for every piece, always in the same order; returns how many there are
 inline int pieces(Kit& k, std::function<void(int, Mesh&, size_t, size_t, const std::string&)> f) {

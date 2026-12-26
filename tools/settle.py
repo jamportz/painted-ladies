@@ -60,15 +60,15 @@ def pairs():
     for dy,dx in((0,4),(4,0)):
         a_,b_=PID[:h-dy,:w-dx],PID[dy:,dx:];m=(a_!=b_)&(a_>=0)&(b_>=0)&(np.abs(Z[:h-dy,:w-dx]-Z[dy:,dx:])<.35);Y,X=np.nonzero(m);o.append(np.stack([X+dx/2,Y+dy/2,a_[Y,X],b_[Y,X]],1))
     o=np.concatenate(o);o=o[rng.permutation(len(o))[:120000]];return o[:,0],o[:,1],o[:,2].astype(int),o[:,3].astype(int)
-qx,qy,qa,qb=pairs();print("pieces seen",M_,"joints",len(qx))
+qx,qy,qa,qb=pairs();tiny=sz<34;nmv=sum([[l.split()[0]]*int(l.split()[1]) for l in open("/tmp/pieces.txt")],[]);roofy=np.array(["roof" in q for q in nmv]);jw=np.where(tiny[qa]|tiny[qb]|roofy[qa]|roofy[qb],4.,1.);big=~tiny[pid]   # beads and buttons follow what they sit on;print("pieces seen",M_,"joints",len(qx))
 one=lambda u,v,m:np.tile([[u,v]],(m,1)).astype(float)
 JX=[rows(qx,qy,qa,one(*e,len(qx)))-rows(qx,qy,qb,one(*e,len(qx))) for e in((1,0),(0,1))]
 def disp(): g=lambda e:rows(x,y,pid,one(*e,len(x)))@th;return np.stack([g((1,0)),g((0,1))],1)
 def solve(data,wj,sj,ss,small=0):                          # data: (direction, offset, weight, outlier scale); joints: weight and give; ss: how far a piece may stretch, px
     global th
     Js,rs,ws,sg=[],[],[],[]
-    for dr,off,wt,sc in data: k=wt>0;Js.append(rows(x[k],y[k],pid[k],dr[k]));rs.append(off[k]);ws.append(wt[k]);sg.append(np.full(k.sum(),sc))
-    for J_ in JX: Js.append(J_);rs.append(np.zeros(len(qx)));ws.append(np.full(len(qx),wj));sg.append(np.full(len(qx),sj))
+    for dr,off,wt,sc in data: k=(wt>0)&big;Js.append(rows(x[k],y[k],pid[k],dr[k]));rs.append(off[k]);ws.append(wt[k]);sg.append(np.full(k.sum(),sc))
+    for J_ in JX: Js.append(J_);rs.append(np.zeros(len(qx)));ws.append(wj*jw);sg.append(np.full(len(qx),sj))
     J=sp.vstack(Js).tocsr();r,wt,sg=map(np.concatenate,(rs,ws,sg));pr=np.tile([1e-3,1,1,1e-3,1,1],M_);pr[pr==1]=20/ss**2
     for it in range(6): e=J@th-r;ww=wt/(1+(e/sg)**2);M=J.T@sp.diags(ww)@J+sp.diags(pr);th,_=sl.cg(M,J.T@(ww*r),x0=th,maxiter=600,rtol=1e-4,M=sp.diags(1/M.diagonal()))
 g2c=lambda q:cv2.merge([cv2.Sobel(cv2.GaussianBlur(q,(0,0),1.6),5,1,0),cv2.Sobel(cv2.GaussianBlur(q,(0,0),1.6),5,0,1)])
